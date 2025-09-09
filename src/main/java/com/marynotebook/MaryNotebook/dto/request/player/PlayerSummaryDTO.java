@@ -1,6 +1,7 @@
 package com.marynotebook.MaryNotebook.dto.request.player;
 
-import com.ligapadel.GestorLigaPadel.entity.DataContact;
+
+import com.marynotebook.MaryNotebook.entity.DataContact;
 
 public class PlayerSummaryDTO {
     private Long id;

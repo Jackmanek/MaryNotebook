@@ -1,6 +1,6 @@
 package com.marynotebook.MaryNotebook.dto.request.user;
 
-import com.ligapadel.GestorLigaPadel.dto.request.player.PlayerDTO;
+import com.marynotebook.MaryNotebook.dto.request.player.PlayerDTO;
 
 import java.time.LocalDateTime;
 import java.util.Set;

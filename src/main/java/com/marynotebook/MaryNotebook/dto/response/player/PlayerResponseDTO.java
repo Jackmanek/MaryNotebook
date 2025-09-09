@@ -1,6 +1,6 @@
 package com.marynotebook.MaryNotebook.dto.response.player;
 
-import com.ligapadel.GestorLigaPadel.dto.request.team.TeamDTO;
+
 
 public class PlayerResponseDTO {
     private Long id;
@@ -12,10 +12,10 @@ public class PlayerResponseDTO {
     private String email;
     private String phone;
     private String username;        // Del usuario asociado
-    private TeamDTO team;
+
     public PlayerResponseDTO() {}
 
-    public PlayerResponseDTO(Long id, String name, String surname, int age, String gender, String imgUrl, String email, String phone, String username, TeamDTO team) {
+    public PlayerResponseDTO(Long id, String name, String surname, int age, String gender, String imgUrl, String email, String phone, String username) {
         this.id = id;
         this.name = name;
         this.surname = surname;
@@ -25,7 +25,7 @@ public class PlayerResponseDTO {
         this.email = email;
         this.phone = phone;
         this.username = username;
-        this.team = team;
+
     }
 
     public Long getId() {
@@ -100,11 +100,5 @@ public class PlayerResponseDTO {
         this.username = username;
     }
 
-    public TeamDTO getTeam() {
-        return team;
-    }
 
-    public void setTeam(TeamDTO team) {
-        this.team = team;
-    }
 }

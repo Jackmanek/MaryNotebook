@@ -39,12 +39,6 @@ public class UserMapper {
         dto.setRoles(roleNames);
 
         // Verificar si tiene perfil de jugador
-        dto.setHasPlayerProfile(user.getPlayer() != null);
-
-        // Si tiene jugador, incluir datos básicos
-        if (user.getPlayer() != null) {
-            dto.setPlayer(new PlayerDTO(user.getPlayer()));
-        }
 
         return dto;
     }

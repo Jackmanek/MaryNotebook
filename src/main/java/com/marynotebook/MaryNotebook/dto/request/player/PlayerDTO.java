@@ -1,6 +1,6 @@
 package com.marynotebook.MaryNotebook.dto.request.player;
 
-import com.ligapadel.GestorLigaPadel.entity.Player;
+
 
 import java.time.LocalDateTime;
 
@@ -18,8 +18,6 @@ public class PlayerDTO {
     public PlayerDTO() {
     }
 
-    public PlayerDTO(Player player) {
-    }
 
     public PlayerDTO(Long id, String name, String surname, int age, String gender, String imgUrl, LocalDateTime createdAt, Long teamId, Long userId) {
         this.id = id;
