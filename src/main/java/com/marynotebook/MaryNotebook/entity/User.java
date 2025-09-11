@@ -4,7 +4,9 @@ package com.marynotebook.MaryNotebook.entity;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -17,15 +19,25 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String username;
+    @Column(nullable = false, unique = true)
     private String email;
+
+    @Column(nullable = false)
     private String password;
+
+    @Column(nullable = false)
+    private String username;
+
     private LocalDateTime createdAt;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "user_roles",
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    private List<Recuerdo> recuerdos = new ArrayList<>();
 
 
     // Constructores
@@ -44,6 +56,15 @@ public class User {
         this.roles = roles;
     }
 
+    public User(Long id, String email, String password, String username, LocalDateTime createdAt, Set<Role> roles, List<Recuerdo> recuerdos) {
+        this.id = id;
+        this.email = email;
+        this.password = password;
+        this.username = username;
+        this.createdAt = createdAt;
+        this.roles = roles;
+        this.recuerdos = recuerdos;
+    }
 
     // Getters y setters
     public Long getId() { return id; }
@@ -68,5 +89,13 @@ public class User {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public List<Recuerdo> getRecuerdos() {
+        return recuerdos;
+    }
+
+    public void setRecuerdos(List<Recuerdo> recuerdos) {
+        this.recuerdos = recuerdos;
     }
 }
