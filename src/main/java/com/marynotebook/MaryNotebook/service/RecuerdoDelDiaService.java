@@ -5,13 +5,15 @@ import com.marynotebook.MaryNotebook.dto.RecuerdoDelDiaDTO;
 import com.marynotebook.MaryNotebook.entity.ConfiguracionUsuario;
 import com.marynotebook.MaryNotebook.entity.Recuerdo;
 import com.marynotebook.MaryNotebook.entity.RecuerdoDelDia;
+import com.marynotebook.MaryNotebook.entity.User;
 import com.marynotebook.MaryNotebook.repository.ConfiguracionUsuarioRepository;
 import com.marynotebook.MaryNotebook.repository.RecuerdoDelDiaRepository;
 import com.marynotebook.MaryNotebook.repository.RecuerdoRepository;
-import jakarta.transaction.Transactional;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -50,31 +52,31 @@ public class RecuerdoDelDiaService {
      * Obtener el recuerdo del día para un usuario
      */
     @Transactional(readOnly = true)
-    public Optional<RecuerdoDelDiaDTO> obtenerRecuerdoDelDia(Long usuarioId) {
+    public Optional<RecuerdoDelDiaDTO> obtenerRecuerdoDelDia(Long userId) {
         LocalDate hoy = LocalDate.now();
 
         // Verificar si ya existe un recuerdo para hoy
-        Optional<RecuerdoDelDia> recuerdoExistente = recuerdoDelDiaRepository.findByUsuarioIdAndFechaMostrado(usuarioId, hoy);
+        Optional<RecuerdoDelDia> recuerdoExistente = recuerdoDelDiaRepository.findByUsuarioIdAndFechaMostrado(userId, hoy);
 
         if (recuerdoExistente.isPresent()) {
             return Optional.of(convertirADTO(recuerdoExistente.get()));
         }
 
         // Verificar si el usuario tiene la funcionalidad activada
-        Optional<ConfiguracionUsuario> configuracion = configuracionRepository.findByUsuarioId(usuarioId);
+        Optional<ConfiguracionUsuario> configuracion = configuracionRepository.findByUserId(userId);
         if (configuracion.isPresent() && !configuracion.get().getRecordatorioDiarioActivo()) {
             return Optional.empty();
         }
 
         // Generar nuevo recuerdo del día
-        return generarNuevoRecuerdoDelDia(usuarioId, hoy);
+        return generarNuevoRecuerdoDelDia(userId, hoy);
     }
 
     /**
      * Marcar el recuerdo del día como visto
      */
-    public void marcarComoVisto(Long usuarioId, LocalDate fecha) {
-        Optional<RecuerdoDelDia> recuerdoDelDia = recuerdoDelDiaRepository.findByUsuarioIdAndFechaMostrado(usuarioId, fecha);
+    public void marcarComoVisto(Long userId, LocalDate fecha) {
+        Optional<RecuerdoDelDia> recuerdoDelDia = recuerdoDelDiaRepository.findByUsuarioIdAndFechaMostrado(userId, fecha);
 
         if (recuerdoDelDia.isPresent()) {
             RecuerdoDelDia recuerdo = recuerdoDelDia.get();
@@ -101,7 +103,7 @@ public class RecuerdoDelDiaService {
 
         // Crear registro de recuerdo del día
         RecuerdoDelDia nuevoRecuerdoDelDia = RecuerdoDelDia.builder()
-                .usuario(Usuario.builder().id(usuarioId).build())
+                .user(User.builder().id(usuarioId).build())
                 .recuerdo(recuerdoSeleccionado.get())
                 .fechaMostrado(fecha)
                 .fueVisto(false)

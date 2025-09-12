@@ -1,9 +1,13 @@
 package com.marynotebook.MaryNotebook.entity;
 
 import jakarta.persistence.*;
+import lombok.Builder;
+import lombok.Data;
 
 @Entity
 @Table(name = "imagenes_recuerdo")
+@Data
+@Builder
 public class ImagenRecuerdo {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

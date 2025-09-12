@@ -5,6 +5,7 @@ import com.marynotebook.MaryNotebook.dto.EstadisticasDTO;
 import com.marynotebook.MaryNotebook.entity.EstadisticasUsuario;
 import com.marynotebook.MaryNotebook.entity.EstadoRecuerdo;
 import com.marynotebook.MaryNotebook.entity.Recuerdo;
+import com.marynotebook.MaryNotebook.entity.User;
 import com.marynotebook.MaryNotebook.repository.CategoriaRepository;
 import com.marynotebook.MaryNotebook.repository.EstadisticasUsuarioRepository;
 import com.marynotebook.MaryNotebook.repository.ImagenRecuerdoRepository;
@@ -42,12 +43,12 @@ public class EstadisticasUsuarioService {
      * Obtener estadísticas completas del usuario
      */
     @Transactional
-    public EstadisticasDTO obtenerEstadisticas(Long usuarioId) {
-        Optional<EstadisticasUsuario> estadisticas = estadisticasRepository.findByUsuarioId(usuarioId);
+    public EstadisticasDTO obtenerEstadisticas(Long userId) {
+        Optional<EstadisticasUsuario> estadisticas = estadisticasRepository.findByUserId(userId);
 
         if (estadisticas.isEmpty()) {
             // Crear estadísticas iniciales
-            return calcularEstadisticasCompletas(usuarioId);
+            return calcularEstadisticasCompletas(userId);
         }
 
         EstadisticasUsuario stats = estadisticas.get();
@@ -58,17 +59,17 @@ public class EstadisticasUsuarioService {
                 .primerRecuerdo(stats.getPrimerRecuerdo())
                 .ultimoRecuerdo(stats.getUltimoRecuerdo())
                 .categoriaMasUsada(stats.getCategoriaMasUsada())
-                .recuerzosPorMes(calcularRecuerdosPorMes(usuarioId))
-                .categoriasConConteo(obtenerCategoriasConConteo(usuarioId))
+                .recuerzosPorMes(calcularRecuerdosPorMes(userId))
+                .categoriasConConteo(obtenerCategoriasConConteo(userId))
                 .build();
     }
 
     /**
      * Actualizar estadísticas cuando se crea un nuevo recuerdo
      */
-    public void actualizarEstadisticasNuevoRecuerdo(Long usuarioId, Recuerdo recuerdo) {
-        EstadisticasUsuario estadisticas = estadisticasRepository.findByUsuarioId(usuarioId)
-                .orElseGet(() -> crearEstadisticasIniciales(usuarioId));
+    public void actualizarEstadisticasNuevoRecuerdo(Long userId, Recuerdo recuerdo) {
+        EstadisticasUsuario estadisticas = estadisticasRepository.findByUserId(userId)
+                .orElseGet(() -> crearEstadisticasIniciales(userId));
 
         estadisticas.setTotalRecuerdos(estadisticas.getTotalRecuerdos() + 1);
         estadisticas.setUltimoRecuerdo(recuerdo.getFechaRecuerdo());
@@ -84,8 +85,8 @@ public class EstadisticasUsuarioService {
     /**
      * Actualizar estadísticas cuando se elimina un recuerdo
      */
-    public void actualizarEstadisticasRecuerdoEliminado(Long usuarioId) {
-        EstadisticasUsuario estadisticas = estadisticasRepository.findByUsuarioId(usuarioId)
+    public void actualizarEstadisticasRecuerdoEliminado(Long userId) {
+        EstadisticasUsuario estadisticas = estadisticasRepository.findByUserId(userId)
                 .orElse(null);
 
         if (estadisticas != null && estadisticas.getTotalRecuerdos() > 0) {
@@ -94,8 +95,8 @@ public class EstadisticasUsuarioService {
         }
     }
 
-    private EstadisticasDTO calcularEstadisticasCompletas(Long usuarioId) {
-        List<Recuerdo> todosRecuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(usuarioId, EstadoRecuerdo.ACTIVO);
+    private EstadisticasDTO calcularEstadisticasCompletas(Long userId) {
+        List<Recuerdo> todosRecuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(userId, EstadoRecuerdo.ACTIVO);
 
         if (todosRecuerdos.isEmpty()) {
             return EstadisticasDTO.builder()
@@ -107,7 +108,7 @@ public class EstadisticasUsuarioService {
         }
 
         // Crear estadísticas en BD
-        EstadisticasUsuario nuevasEstadisticas = crearEstadisticasIniciales(usuarioId);
+        EstadisticasUsuario nuevasEstadisticas = crearEstadisticasIniciales(userId);
         nuevasEstadisticas.setTotalRecuerdos(todosRecuerdos.size());
         nuevasEstadisticas.setPrimerRecuerdo(todosRecuerdos.get(todosRecuerdos.size() - 1).getFechaRecuerdo());
         nuevasEstadisticas.setUltimoRecuerdo(todosRecuerdos.get(0).getFechaRecuerdo());
@@ -116,32 +117,32 @@ public class EstadisticasUsuarioService {
 
         return EstadisticasDTO.builder()
                 .totalRecuerdos(todosRecuerdos.size())
-                .totalImagenes(calcularTotalImagenes(CustomSQLErrorCodesTranslationId))
+                .totalImagenes(calcularTotalImagenes(userId))
                 .primerRecuerdo(nuevasEstadisticas.getPrimerRecuerdo())
                 .ultimoRecuerdo(nuevasEstadisticas.getUltimoRecuerdo())
-                .categoriaMasUsada(calcularCategoriaMasUsada(usuarioId))
-                .recuerzosPorMes(calcularRecuerdosPorMes(usuarioId))
-                .categoriasConConteo(obtenerCategoriasConConteo(usuarioId))
+                .categoriaMasUsada(calcularCategoriaMasUsada(userId))
+                .recuerzosPorMes(calcularRecuerdosPorMes(userId))
+                .categoriasConConteo(obtenerCategoriasConConteo(userId))
                 .build();
     }
 
     private EstadisticasUsuario crearEstadisticasIniciales(Long userId) {
         return EstadisticasUsuario.builder()
-                .usuario(Usuario.builder().id(usuarioId).build())
+                .user(User.builder().id(userId).build())
                 .totalRecuerdos(0)
                 .totalImagenes(0)
                 .build();
     }
 
-    private Integer calcularTotalImagenes(Long usuarioId) {
-        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(usuarioId, EstadoRecuerdo.ACTIVO);
+    private Integer calcularTotalImagenes(Long userId) {
+        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(userId, EstadoRecuerdo.ACTIVO);
         return recuerdos.stream()
                 .mapToInt(r -> r.getImagenes().size())
                 .sum();
     }
 
-    private String calcularCategoriaMasUsada(Long usuarioId) {
-        List<Object[]> categoriasConConteo = categoriaRepository.findCategoriasConConteo(usuarioId);
+    private String calcularCategoriaMasUsada(Long userId) {
+        List<Object[]> categoriasConConteo = categoriaRepository.findCategoriasConConteo(userId);
 
         if (categoriasConConteo.isEmpty()) {
             return null;
@@ -150,8 +151,8 @@ public class EstadisticasUsuarioService {
         return (String) categoriasConConteo.get(0)[0];
     }
 
-    private Map<String, Integer> calcularRecuerdosPorMes(Long usuarioId) {
-        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(usuarioId, EstadoRecuerdo.ACTIVO);
+    private Map<String, Integer> calcularRecuerdosPorMes(Long userId) {
+        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(userId, EstadoRecuerdo.ACTIVO);
 
         return recuerdos.stream()
                 .collect(Collectors.groupingBy(
@@ -160,8 +161,8 @@ public class EstadisticasUsuarioService {
                 ));
     }
 
-    private List<CategoriaDTO> obtenerCategoriasConConteo(Long usuarioId) {
-        List<Object[]> resultados = categoriaRepository.findCategoriasConConteo(usuarioId);
+    private List<CategoriaDTO> obtenerCategoriasConConteo(Long userId) {
+        List<Object[]> resultados = categoriaRepository.findCategoriasConConteo(userId);
 
         return resultados.stream()
                 .map(resultado -> CategoriaDTO.builder()

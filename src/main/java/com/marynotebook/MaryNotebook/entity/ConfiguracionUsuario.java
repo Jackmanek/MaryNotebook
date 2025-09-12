@@ -1,11 +1,15 @@
 package com.marynotebook.MaryNotebook.entity;
 
 import jakarta.persistence.*;
+import lombok.Builder;
+import lombok.Data;
 
 import java.time.LocalTime;
 
 @Entity
 @Table(name = "configuracion_usuario")
+@Data
+@Builder
 public class ConfiguracionUsuario {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

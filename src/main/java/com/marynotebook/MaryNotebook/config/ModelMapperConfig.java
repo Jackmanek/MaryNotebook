@@ -45,7 +45,7 @@ public class ModelMapperConfig {
                 .addMappings(mapping -> {
                     mapping.skip(Recuerdo::setId); // Para creación
                     mapping.skip(Recuerdo::setFechaCreacion); // Lo manejamos manualmente
-                    mapping.skip(Recuerdo::setUsuario); // Lo seteamos manualmente
+                    mapping.skip(Recuerdo::setUser); // Lo seteamos manualmente
                 });
     }
 

@@ -1,10 +1,15 @@
 package com.marynotebook.MaryNotebook.service;
 
+import com.marynotebook.MaryNotebook.dto.ConfiguracionUsuarioDTO;
+import com.marynotebook.MaryNotebook.entity.ConfiguracionUsuario;
+import com.marynotebook.MaryNotebook.entity.User;
 import com.marynotebook.MaryNotebook.repository.ConfiguracionUsuarioRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalTime;
 
 @Service
 @Transactional
@@ -23,9 +28,9 @@ public class ConfiguracionService {
      * Obtener configuración del usuario
      */
     @Transactional(readOnly = true)
-    public ConfiguracionUsuarioDTO obtenerConfiguracion(Long usuarioId) {
-        ConfiguracionUsuario configuracion = configuracionRepository.findByUsuarioId(usuarioId)
-                .orElseGet(() -> crearConfiguracionPorDefecto(usuarioId));
+    public ConfiguracionUsuarioDTO obtenerConfiguracion(Long userId) {
+        ConfiguracionUsuario configuracion = configuracionRepository.findByUserId(userId)
+                .orElseGet(() -> crearConfiguracionPorDefecto(userId));
 
         return modelMapper.map(configuracion, ConfiguracionUsuarioDTO.class);
     }
@@ -33,9 +38,9 @@ public class ConfiguracionService {
     /**
      * Actualizar configuración del usuario
      */
-    public ConfiguracionUsuarioDTO actualizarConfiguracion(Long usuarioId, ConfiguracionUsuarioDTO configuracionDTO) {
-        ConfiguracionUsuario configuracion = configuracionRepository.findByUsuarioId(usuarioId)
-                .orElseGet(() -> crearConfiguracionPorDefecto(usuarioId));
+    public ConfiguracionUsuarioDTO actualizarConfiguracion(Long userId, ConfiguracionUsuarioDTO configuracionDTO) {
+        ConfiguracionUsuario configuracion = configuracionRepository.findByUserId(userId)
+                .orElseGet(() -> crearConfiguracionPorDefecto(userId));
 
         // Actualizar campos
         configuracion.setRecordatorioDiarioActivo(configuracionDTO.getRecordatorioDiarioActivo());
@@ -46,14 +51,14 @@ public class ConfiguracionService {
 
         ConfiguracionUsuario configuracionActualizada = configuracionRepository.save(configuracion);
 
-        log.info("Configuración actualizada para usuario: {}", usuarioId);
+        log.info("Configuración actualizada para usuario: {}", userId);
 
         return modelMapper.map(configuracionActualizada, ConfiguracionUsuarioDTO.class);
     }
 
-    private ConfiguracionUsuario crearConfiguracionPorDefecto(Long usuarioId) {
+    private ConfiguracionUsuario crearConfiguracionPorDefecto(Long userId) {
         ConfiguracionUsuario configuracion = ConfiguracionUsuario.builder()
-                .usuario(Usuario.builder().id(usuarioId).build())
+                .user(User.builder().id(userId).build())
                 .recordatorioDiarioActivo(true)
                 .horaRecordatorio(LocalTime.of(9, 0))
                 .temaVisual("claro")

@@ -2,20 +2,22 @@ package com.marynotebook.MaryNotebook.service;
 
 import com.marynotebook.MaryNotebook.dto.CategoriaDTO;
 import com.marynotebook.MaryNotebook.dto.RecuerdoDTO;
-import com.marynotebook.MaryNotebook.entity.Categoria;
-import com.marynotebook.MaryNotebook.entity.EstadoRecuerdo;
-import com.marynotebook.MaryNotebook.entity.Recuerdo;
+import com.marynotebook.MaryNotebook.entity.*;
 import com.marynotebook.MaryNotebook.repository.CategoriaRepository;
 import com.marynotebook.MaryNotebook.repository.ImagenRecuerdoRepository;
 import com.marynotebook.MaryNotebook.repository.RecuerdoRepository;
-import jakarta.transaction.Transactional;
+
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -43,24 +45,24 @@ public class RecuerdoService {
     /**
      * Crear un nuevo recuerdo
      */
-    public RecuerdoDTO crearRecuerdo(Long usuarioId, RecuerdoDTO recuerdoDTO) {
-        log.info("Creando nuevo recuerdo para usuario: {}", usuarioId);
+    public RecuerdoDTO crearRecuerdo(Long userId, RecuerdoDTO recuerdoDTO) {
+        log.info("Creando nuevo recuerdo para usuario: {}", userId);
 
         Recuerdo recuerdo = modelMapper.map(recuerdoDTO, Recuerdo.class);
-        recuerdo.setUser(User.builder().Id(usuarioId).build());
+        recuerdo.setUser(User.builder().id(userId).build());
         recuerdo.setFechaCreacion(LocalDateTime.now());
         recuerdo.setEstado(EstadoRecuerdo.ACTIVO);
 
         // Procesar categorías
         if (recuerdoDTO.getCategorias() != null) {
-            List<Categoria> categorias = procesarCategorias(usuarioId, recuerdoDTO.getCategorias());
+            List<Categoria> categorias = procesarCategorias(userId, recuerdoDTO.getCategorias());
             recuerdo.setCategorias(categorias);
         }
 
         Recuerdo recuerdoGuardado = recuerdoRepository.save(recuerdo);
 
         // Actualizar estadísticas
-        estadisticasService.actualizarEstadisticasNuevoRecuerdo(usuarioId, recuerdoGuardado);
+        estadisticasService.actualizarEstadisticasNuevoRecuerdo(userId, recuerdoGuardado);
 
         return convertirADTO(recuerdoGuardado);
     }
@@ -69,8 +71,8 @@ public class RecuerdoService {
      * Obtener el último recuerdo del usuario
      */
     @Transactional(readOnly = true)
-    public Optional<RecuerdoDTO> obtenerUltimoRecuerdo(Long usuarioId) {
-        List<Recuerdo> recuerdos = recuerdoRepository.findUltimoRecuerdo(usuarioId, PageRequest.of(0, 1));
+    public Optional<RecuerdoDTO> obtenerUltimoRecuerdo(Long userId) {
+        List<Recuerdo> recuerdos = recuerdoRepository.findUltimoRecuerdo(userId, PageRequest.of(0, 1));
 
         if (recuerdos.isEmpty()) {
             return Optional.empty();
@@ -83,8 +85,8 @@ public class RecuerdoService {
      * Obtener todos los recuerdos para la línea de tiempo
      */
     @Transactional(readOnly = true)
-    public List<RecuerdoDTO> obtenerLineaTiempo(Long usuarioId) {
-        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(usuarioId, EstadoRecuerdo.ACTIVO);
+    public List<RecuerdoDTO> obtenerLineaTiempo(Long userId) {
+        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEstadoOrderByFechaCreacionDesc(userId, EstadoRecuerdo.ACTIVO);
 
         return recuerdos.stream()
                 .map(this::convertirADTO)
@@ -95,14 +97,14 @@ public class RecuerdoService {
      * Filtrar recuerdos por categoría
      */
     @Transactional(readOnly = true)
-    public List<RecuerdoDTO> obtenerRecuerdosPorCategoria(Long usuarioId, Long categoriaId) {
+    public List<RecuerdoDTO> obtenerRecuerdosPorCategoria(Long userId, Long categoriaId) {
         Optional<Categoria> categoria = categoriaRepository.findById(categoriaId);
 
-        if (categoria.isEmpty() || !categoria.get().getUsuario().getId().equals(usuarioId)) {
+        if (categoria.isEmpty() || !categoria.get().getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("Categoría no encontrada o no pertenece al usuario");
         }
 
-        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndCategoriasContainingOrderByFechaCreacionDesc(usuarioId, categoria.get());
+        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndCategoriasContainingOrderByFechaCreacionDesc(userId, categoria.get());
 
         return recuerdos.stream()
                 .map(this::convertirADTO)
@@ -113,8 +115,8 @@ public class RecuerdoService {
      * Obtener recuerdos favoritos
      */
     @Transactional(readOnly = true)
-    public List<RecuerdoDTO> obtenerRecuerdosFavoritos(Long usuarioId) {
-        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEsFavoritoTrueOrderByFechaCreacionDesc(usuarioId);
+    public List<RecuerdoDTO> obtenerRecuerdosFavoritos(Long userId) {
+        List<Recuerdo> recuerdos = recuerdoRepository.findByUsuarioIdAndEsFavoritoTrueOrderByFechaCreacionDesc(userId);
 
         return recuerdos.stream()
                 .map(this::convertirADTO)
@@ -124,8 +126,8 @@ public class RecuerdoService {
     /**
      * Marcar/desmarcar como favorito
      */
-    public RecuerdoDTO toggleFavorito(Long usuarioId, Long recuerdoId) {
-        Recuerdo recuerdo = obtenerRecuerdoSeguro(usuarioId, recuerdoId);
+    public RecuerdoDTO toggleFavorito(Long userId, Long recuerdoId) {
+        Recuerdo recuerdo = obtenerRecuerdoSeguro(userId, recuerdoId);
         recuerdo.setEsFavorito(!recuerdo.getEsFavorito());
 
         Recuerdo recuerdoActualizado = recuerdoRepository.save(recuerdo);
@@ -135,8 +137,8 @@ public class RecuerdoService {
     /**
      * Actualizar recuerdo
      */
-    public RecuerdoDTO actualizarRecuerdo(Long usuarioId, Long recuerdoId, RecuerdoDTO recuerdoDTO) {
-        Recuerdo recuerdo = obtenerRecuerdoSeguro(usuarioId, recuerdoId);
+    public RecuerdoDTO actualizarRecuerdo(Long userId, Long recuerdoId, RecuerdoDTO recuerdoDTO) {
+        Recuerdo recuerdo = obtenerRecuerdoSeguro(userId, recuerdoId);
 
         // Actualizar campos
         recuerdo.setTitulo(recuerdoDTO.getTitulo());
@@ -146,7 +148,7 @@ public class RecuerdoService {
 
         // Procesar categorías
         if (recuerdoDTO.getCategorias() != null) {
-            List<Categoria> categorias = procesarCategorias(usuarioId, recuerdoDTO.getCategorias());
+            List<Categoria> categorias = procesarCategorias(userId, recuerdoDTO.getCategorias());
             recuerdo.setCategorias(categorias);
         }
 
@@ -157,28 +159,28 @@ public class RecuerdoService {
     /**
      * Eliminar recuerdo (soft delete)
      */
-    public void eliminarRecuerdo(Long usuarioId, Long recuerdoId) {
-        Recuerdo recuerdo = obtenerRecuerdoSeguro(usuarioId, recuerdoId);
+    public void eliminarRecuerdo(Long userId, Long recuerdoId) {
+        Recuerdo recuerdo = obtenerRecuerdoSeguro(userId, recuerdoId);
         recuerdo.setEstado(EstadoRecuerdo.ARCHIVADO);
         recuerdoRepository.save(recuerdo);
 
         // Actualizar estadísticas
-        estadisticasService.actualizarEstadisticasRecuerdoEliminado(usuarioId);
+        estadisticasService.actualizarEstadisticasRecuerdoEliminado(userId);
     }
 
     // Métodos auxiliares
-    private Recuerdo obtenerRecuerdoSeguro(Long usuarioId, Long recuerdoId) {
+    private Recuerdo obtenerRecuerdoSeguro(Long userId, Long recuerdoId) {
         Recuerdo recuerdo = recuerdoRepository.findById(recuerdoId)
                 .orElseThrow(() -> new IllegalArgumentException("Recuerdo no encontrado"));
 
-        if (!recuerdo.getUser().getId().equals(usuarioId)) {
+        if (!recuerdo.getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("Recuerdo no pertenece al usuario");
         }
 
         return recuerdo;
     }
 
-    private List<Categoria> procesarCategorias(Long usuarioId, List<CategoriaDTO> categoriasDTO) {
+    private List<Categoria> procesarCategorias(Long userId, List<CategoriaDTO> categoriasDTO) {
         return categoriasDTO.stream()
                 .map(dto -> {
                     if (dto.getId() != null) {
@@ -186,13 +188,13 @@ public class RecuerdoService {
                                 .orElseThrow(() -> new IllegalArgumentException("Categoría no encontrada"));
                     } else {
                         // Crear nueva categoría
-                        return categoriaRepository.findByUsuarioIdAndNombre(usuarioId, dto.getNombre())
+                        return categoriaRepository.findByUsuarioIdAndNombre(userId, dto.getNombre())
                                 .orElseGet(() -> {
                                     Categoria nuevaCategoria = Categoria.builder()
                                             .nombre(dto.getNombre())
                                             .color(dto.getColor())
                                             .icono(dto.getIcono())
-                                            .usuario(Usuario.builder().id(usuarioId).build())
+                                            .user(User.builder().id(userId).build())
                                             .build();
                                     return categoriaRepository.save(nuevaCategoria);
                                 });
@@ -201,7 +203,7 @@ public class RecuerdoService {
                 .collect(Collectors.toList());
     }
 
-    private RecuerdoDTO convertirADTO(Recuerdo recuerdo) {
+    public  RecuerdoDTO convertirADTO(Recuerdo recuerdo) {
         RecuerdoDTO dto = modelMapper.map(recuerdo, RecuerdoDTO.class);
 
         // Obtener imagen principal

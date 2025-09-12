@@ -52,7 +52,7 @@ public class CategoriaService {
                 .nombre(categoriaDTO.getNombre())
                 .color(categoriaDTO.getColor())
                 .icono(categoriaDTO.getIcono())
-                .usuario(User.builder().id(usuarioId).build())
+                .user(User.builder().id(userId).build())
                 .build();
 
         Categoria categoriaGuardada = categoriaRepository.save(categoria);
@@ -63,8 +63,8 @@ public class CategoriaService {
      * Obtener estadísticas de categorías
      */
     @Transactional
-    public List<CategoriaDTO> obtenerCategoriasConConteo(Long usuarioId) {
-        List<Object[]> resultados = categoriaRepository.findCategoriasConConteo(usuarioId);
+    public List<CategoriaDTO> obtenerCategoriasConConteo(Long userId) {
+        List<Object[]> resultados = categoriaRepository.findCategoriasConConteo(userId);
 
         return resultados.stream()
                 .map(resultado -> CategoriaDTO.builder()

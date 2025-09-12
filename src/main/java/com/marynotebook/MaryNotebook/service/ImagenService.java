@@ -1,5 +1,22 @@
 package com.marynotebook.MaryNotebook.service;
 
+import com.marynotebook.MaryNotebook.dto.ImagenRecuerdoDTO;
+import com.marynotebook.MaryNotebook.entity.ImagenRecuerdo;
+import com.marynotebook.MaryNotebook.entity.Recuerdo;
+import com.marynotebook.MaryNotebook.repository.ImagenRecuerdoRepository;
+import com.marynotebook.MaryNotebook.repository.RecuerdoRepository;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 @Service
 @Transactional
 @Slf4j
@@ -23,12 +40,12 @@ public class ImagenService {
     /**
      * Subir imagen a un recuerdo
      */
-    public ImagenRecuerdoDTO subirImagen(Long usuarioId, Long recuerdoId, MultipartFile archivo, String descripcion, Boolean esPrincipal) {
+    public ImagenRecuerdoDTO subirImagen(Long userId, Long recuerdoId, MultipartFile archivo, String descripcion, Boolean esPrincipal) {
         // Verificar que el recuerdo pertenece al usuario
         Recuerdo recuerdo = recuerdoRepository.findById(recuerdoId)
                 .orElseThrow(() -> new IllegalArgumentException("Recuerdo no encontrado"));
 
-        if (!recuerdo.getUsuario().getId().equals(usuarioId)) {
+        if (!recuerdo.getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("Recuerdo no pertenece al usuario");
         }
 
@@ -42,7 +59,7 @@ public class ImagenService {
 
         try {
             // Guardar archivo
-            String rutaArchivo = storageService.guardarImagen(archivo, usuarioId, recuerdoId);
+            String rutaArchivo = storageService.guardarImagen(archivo, userId, recuerdoId);
 
             // Calcular siguiente orden
             List<ImagenRecuerdo> imagenesExistentes = imagenRepository.findByRecuerdoIdOrderByOrdenVisualizacion(recuerdoId);
@@ -75,12 +92,12 @@ public class ImagenService {
      * Obtener todas las imágenes de un recuerdo
      */
     @Transactional(readOnly = true)
-    public List<ImagenRecuerdoDTO> obtenerImagenesRecuerdo(Long usuarioId, Long recuerdoId) {
+    public List<ImagenRecuerdoDTO> obtenerImagenesRecuerdo(Long userId, Long recuerdoId) {
         // Verificar pertenencia del recuerdo
         Recuerdo recuerdo = recuerdoRepository.findById(recuerdoId)
                 .orElseThrow(() -> new IllegalArgumentException("Recuerdo no encontrado"));
 
-        if (!recuerdo.getUsuario().getId().equals(usuarioId)) {
+        if (!recuerdo.getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("Recuerdo no pertenece al usuario");
         }
 
@@ -111,12 +128,12 @@ public class ImagenService {
     /**
      * Reordenar imágenes
      */
-    public List<ImagenRecuerdoDTO> reordenarImagenes(Long usuarioId, Long recuerdoId, List<Long> nuevoOrden) {
+    public List<ImagenRecuerdoDTO> reordenarImagenes(Long userId, Long recuerdoId, List<Long> nuevoOrden) {
         // Verificar que el recuerdo pertenece al usuario
         Recuerdo recuerdo = recuerdoRepository.findById(recuerdoId)
                 .orElseThrow(() -> new IllegalArgumentException("Recuerdo no encontrado"));
 
-        if (!recuerdo.getUsuario().getId().equals(usuarioId)) {
+        if (!recuerdo.getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("Recuerdo no pertenece al usuario");
         }
 
@@ -192,12 +209,12 @@ public class ImagenService {
         }
     }
 
-    private ImagenRecuerdo verificarPerteneciaimagen(Long usuarioId, Long recuerdoId, Long imagenId) {
+    private ImagenRecuerdo verificarPerteneciaimagen(Long userId, Long recuerdoId, Long imagenId) {
         ImagenRecuerdo imagen = imagenRepository.findById(imagenId)
                 .orElseThrow(() -> new IllegalArgumentException("Imagen no encontrada"));
 
         if (!imagen.getRecuerdo().getId().equals(recuerdoId) ||
-                !imagen.getRecuerdo().getUsuario().getId().equals(usuarioId)) {
+                !imagen.getRecuerdo().getUser().getId().equals(userId)) {
             throw new IllegalArgumentException("Imagen no pertenece al usuario o recuerdo");
         }
 
